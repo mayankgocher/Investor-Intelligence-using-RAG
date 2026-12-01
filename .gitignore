@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Secrets
+.env
+
+# Local data (reports, vector index, database, model cache)
+data/reports/*.pdf
+data/qdrant/
+data/*.db
+data/reference/EQUITY_L.csv
+.cache/

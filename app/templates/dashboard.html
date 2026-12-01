@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Investor Intelligence RAG</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Investor Intelligence RAG</h1>
+      <p class="tagline">Verified KPIs and cited answers from Indian annual reports</p>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <section class="panel">
+        <h2>Upload a report</h2>
+        <form id="upload-form">
+          <input type="file" id="file" accept="application/pdf" required>
+          <button type="submit">Upload &amp; ingest</button>
+        </form>
+        <p class="hint">Name the file <code>&lt;NSE_SYMBOL&gt;_FY&lt;year&gt;.pdf</code>, e.g. <code>RELIANCE_FY2026.pdf</code> for FY2025-26.</p>
+        <p id="upload-msg" class="msg"></p>
+      </section>
+
+      <section class="panel">
+        <h2>Reports</h2>
+        <ul id="report-list" class="report-list"><li class="muted">No reports yet.</li></ul>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section class="panel" id="report-panel">
+        <div id="report-header"><p class="muted">Select a report to see its KPIs.</p></div>
+        <div id="kpi-grid" class="kpi-grid"></div>
+      </section>
+
+      <section class="panel chat">
+        <h2>Ask about this report</h2>
+        <div id="chat-log" class="chat-log"><p class="muted">Answers use only the report and cite its pages.</p></div>
+        <form id="chat-form" class="chat-form">
+          <input id="question" type="text" placeholder="e.g. What were the main reasons for revenue growth?" autocomplete="off" disabled>
+          <button type="submit" id="ask" disabled>Ask</button>
+          <button type="button" id="new-chat" class="secondary" disabled>New chat</button>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
