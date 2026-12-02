@@ -8,8 +8,6 @@ decision in chunking uses real token counts. The tokenizer is loaded once, on fi
 from collections.abc import Callable
 from functools import lru_cache
 
-from investor_rag.config import get_settings
-
 _override: Callable[[str], int] | None = None
 
 
@@ -17,7 +15,9 @@ _override: Callable[[str], int] | None = None
 def _tokenizer():
     from tokenizers import Tokenizer
 
-    return Tokenizer.from_pretrained(get_settings().tokenizer_model)
+    from investor_rag.models import tokenizer_file
+
+    return Tokenizer.from_file(str(tokenizer_file()))
 
 
 def count_tokens(text: str) -> int:

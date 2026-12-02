@@ -5,6 +5,7 @@ used, the chunk it came from and the evidence row. Page, entity and basis come f
 chunk's metadata. Code parses the number, converts units and runs the checks.
 """
 
+import logging
 import re
 from dataclasses import asdict, dataclass, field
 
@@ -17,6 +18,8 @@ from investor_rag.kpi.definitions import KPIS, KPIDefinition
 from investor_rag.kpi.numbers import digits_key, numbers_in_text, parse_indian_number, to_crore
 from investor_rag.llm import format_chunks
 from investor_rag.retrieval.retriever import ReportRetriever
+
+log = logging.getLogger(__name__)
 
 
 class KPIResult(BaseModel):
@@ -194,7 +197,10 @@ class KPIExtractor:
 
         results = {}
         for kpi, chunks, raw in zip(KPIS, contexts, raws):
-            raw = None if isinstance(raw, Exception) else raw
+            if isinstance(raw, Exception):
+                log.warning("KPI %s (%s %s): LLM call failed: %s: %s",
+                            kpi.key, company, fiscal_year, type(raw).__name__, raw)
+                raw = None
             results[kpi.key] = build_result(kpi, raw, chunks, fiscal_year)
         apply_cross_checks(results)
         return results

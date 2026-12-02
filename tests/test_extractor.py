@@ -82,3 +82,14 @@ def test_extract_runs_all_kpis_and_survives_llm_errors():
     assert set(results) == {k.key for k in KPIS}
     assert results["revenue"].verified and results["total_income"].verified
     assert results["total_assets"].flags == ["llm_error"]
+
+
+def test_llm_error_message_is_logged(caplog):
+    def fake(inputs):
+        raise RuntimeError("model_decommissioned")
+
+    with caplog.at_level("WARNING", logger="investor_rag.kpi.extractor"):
+        KPIExtractor(FakeRetriever()).extract("RELIANCE", "Reliance Industries Limited", "FY2026",
+                                              chain=RunnableLambda(fake))
+    assert "RuntimeError: model_decommissioned" in caplog.text
+    assert "KPI revenue (RELIANCE FY2026)" in caplog.text

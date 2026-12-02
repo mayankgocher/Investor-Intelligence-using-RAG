@@ -11,6 +11,7 @@ venv/
 # Local data (reports, vector index, database, model cache)
 data/reports/*.pdf
 data/qdrant/
+data/models/
 data/*.db
 data/reference/EQUITY_L.csv
 .cache/

@@ -3,6 +3,8 @@
 - Dense: bge-small-en-v1.5 (384 dimensions), wrapped as a LangChain `Embeddings`.
 - Sparse: BM25 via langchain-qdrant's `FastEmbedSparse`, stored in Qdrant next to the dense
   vectors so hybrid search needs no separate in-memory keyword index.
+
+Both load from data/models/ only; `investor_rag.models.ensure_models()` puts them there first.
 """
 
 from functools import lru_cache
@@ -20,7 +22,8 @@ class FastEmbedDense(Embeddings):
 
         self.model_name = model_name or get_settings().embedding_model
         self.batch_size = batch_size
-        self._model = TextEmbedding(model_name=self.model_name)
+        self._model = TextEmbedding(model_name=self.model_name, cache_dir=str(get_settings().models_dir),
+                                    local_files_only=True)
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return [v.tolist() for v in self._model.embed(texts, batch_size=self.batch_size)]
@@ -38,4 +41,5 @@ def dense_embeddings() -> Embeddings:
 def sparse_embeddings():
     from langchain_qdrant import FastEmbedSparse
 
-    return FastEmbedSparse(model_name=get_settings().sparse_model)
+    s = get_settings()
+    return FastEmbedSparse(model_name=s.sparse_model, cache_dir=str(s.models_dir), local_files_only=True)

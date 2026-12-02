@@ -54,7 +54,9 @@ copy .env.example .env            # macOS/Linux: cp .env.example .env
 ```
 
 The first run downloads the local models from Hugging Face (bge-small ~70 MB, BM25 vocabulary,
-MiniLM reranker ~80 MB, tokenizer), then caches them.
+MiniLM reranker ~90 MB, tokenizer) into `data/models/` (git-ignored). It fetches one file at a
+time and retries on connection resets, since some networks cut parallel downloads. Later runs
+load from that folder and make no model downloads.
 
 ### Add reports
 
@@ -86,6 +88,7 @@ local mode allows one process at a time):
 ```bash
 python -m scripts.ingest                 # all PDFs in data/reports/
 python -m scripts.ingest --no-kpis       # parse + index only, no Groq calls
+python -m scripts.ingest --kpis-only     # re-run KPI extraction only (already ingested)
 ```
 
 A ~380-page report takes a few minutes on a laptop CPU (mostly PDF parsing and embedding).

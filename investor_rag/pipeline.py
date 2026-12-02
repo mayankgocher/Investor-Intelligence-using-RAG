@@ -10,6 +10,8 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from sqlalchemy import select
+
 from investor_rag.chat import ChatService
 from investor_rag.config import get_settings
 from investor_rag.ingestion.chunker import FinancialReportChunker
@@ -36,13 +38,37 @@ class Services:
 
 
 def build_services(use_reranker: bool = True) -> Services:
+    from investor_rag.models import ensure_models
     from investor_rag.retrieval.embeddings import dense_embeddings, sparse_embeddings
+
+    ensure_models(use_reranker)  # downloads any missing model, one file at a time with retries
     from investor_rag.retrieval.reranker import default_reranker
 
     index = VectorIndex(dense=dense_embeddings(), sparse=sparse_embeddings())
     retriever = ReportRetriever(index, default_reranker() if use_reranker else None)
     return Services(index=index, retriever=retriever, extractor=KPIExtractor(retriever),
                     chat=ChatService(retriever))
+
+
+def extract_report_kpis(pdf_path: str | Path, services: Services) -> Report:
+    """Re-run only KPI extraction for a report that is already ingested (chunks in Qdrant).
+
+    Skips parsing, chunking and embedding. The report's previous KPI values are replaced.
+    """
+    info = parse_report_filename(Path(pdf_path).name)
+    session = get_session()
+    try:
+        report = session.scalar(select(Report).where(Report.filename == info.filename))
+        if report is None or report.status != "done" or not report.chunk_count:
+            raise ValueError(f"{info.filename} is not ingested yet: run the full ingest first")
+        with INGEST_LOCK:
+            t = time.perf_counter()
+            results = services.extractor.extract(info.company, info.company_name, info.fiscal_year)
+            save_kpis(session, report, results, model=get_settings().groq_model)
+        log.info("Re-extracted KPIs for %s in %.1fs", info.filename, time.perf_counter() - t)
+        return report
+    finally:
+        session.close()
 
 
 def ingest_report(pdf_path: str | Path, services: Services, extract_kpis: bool = True) -> Report:

@@ -65,6 +65,23 @@ def test_entity_detects_subsidiaries_and_is_not_carried_forward():
     assert meta[4]["entity"] == [PARENT]
 
 
+def test_list_lines_naming_subsidiaries_are_not_entities():
+    meta = tag([page(1, "**Standalone Financial Statements**\n- (14) Wholly-owned subsidiary of Fluido Oy\n"
+                        "- (15) Wholly-owned subsidiary of Infosys Fluido UK, Ltd.")])
+    assert meta[1]["entity"] == [PARENT]
+
+
+def test_body_sentence_mentioning_a_section_does_not_switch_section():
+    meta = tag([
+        page(1, "**Board's Report**\nText"),
+        page(2, "Other disclosures and information are set out in the Management's Discussion and Analysis.\nMore"),
+        page(3, "**Annexure 4: Independent auditor's certificate on corporate governance**\nText"),
+        page(4, "**Board's report**\n**4. Corporate governance**\nText"),
+        page(5, "**Statutory reports Management's discussion and analysis**\nText"),
+    ])
+    assert [meta[p]["section"] for p in range(1, 6)] == ["board_report"] * 4 + ["mdna"]
+
+
 def test_parent_name_glued_to_header_is_still_the_parent():
     meta = tag([page(1, "**Consolidated Financial StatementsReliance Industries Limited**\n###### Balance Sheet\n" + TABLE)])
     assert meta[1]["entity"] == [PARENT]

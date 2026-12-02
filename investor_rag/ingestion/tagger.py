@@ -96,6 +96,26 @@ def _match(joined: str, table: list[tuple[str, list[str]]]) -> str | None:
     return None
 
 
+# A section keyword must start within the first characters of a line (room for a running
+# prefix like "Statutory reports"), so body sentences and annexure titles that merely
+# mention a section ("... set out in the Management's Discussion and Analysis") don't count.
+SECTION_KEYWORD_MAX_START = 20
+
+
+def _match_section(lines: list[str]) -> str | None:
+    """First header-zone line (top to bottom) that starts with a section keyword."""
+    for line in lines:
+        best: tuple[int, str] | None = None
+        for label, keywords in SECTION_KEYWORDS:
+            for k in keywords:
+                pos = line.find(k)
+                if 0 <= pos <= SECTION_KEYWORD_MAX_START and (best is None or pos < best[0]):
+                    best = (pos, label)
+        if best:
+            return best[1]
+    return None
+
+
 def _same_company(candidate: str, parent: str) -> bool:
     def n(s: str) -> str:
         s = re.sub(r"\bltd\b\.?", "limited", normalize(s))
@@ -103,11 +123,18 @@ def _same_company(candidate: str, parent: str) -> bool:
     return n(candidate).endswith(n(parent))
 
 
+# List items and footnotes ("- (14) Wholly-owned subsidiary of Infosys Fluido UK, Ltd.")
+# name companies without being a page header, so they are skipped.
+_LIST_LINE = re.compile(r"^\s*([-•–]|\(|\d)")
+
+
 def find_entities(zone: list[str], parent: str) -> list[str]:
     """Company names in the header zone that are not the parent. Empty if none."""
     found: list[str] = []
     for line in zone:
         clean = re.sub(r"\s+", " ", re.sub(r"[*#`]|<[^>]+>", "", line)).strip()
+        if _LIST_LINE.match(clean):
+            continue
         for name in _COMPANY_NAME.findall(clean):
             name = name.strip(" ,.")
             if not _same_company(name, parent) and name not in found:
@@ -124,10 +151,11 @@ class ReportTagger(BaseDocumentTransformer):
         for doc in sorted(documents, key=lambda d: d.metadata["page_number"]):
             parent = doc.metadata["company_name"]
             zone = header_zone(doc.page_content)
-            joined = " | ".join(normalize(line) for line in zone)
+            lines = [normalize(line) for line in zone]
+            joined = " | ".join(lines)
 
-            # Section: keyword in the header zone, else carry forward.
-            new_section = _match(joined, SECTION_KEYWORDS)
+            # Section: a line starting with a section keyword, else carry forward.
+            new_section = _match_section(lines)
             found_statement = _match(joined, STATEMENT_KEYWORDS)
             if found_statement is None and _NOTES_LINE.search(joined):
                 found_statement = "notes"

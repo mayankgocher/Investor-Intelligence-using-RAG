@@ -20,7 +20,9 @@ class Reranker:
         if scorer is None:
             from fastembed.rerank.cross_encoder import TextCrossEncoder
 
-            model = TextCrossEncoder(model_name=model_name or get_settings().rerank_model)
+            s = get_settings()
+            model = TextCrossEncoder(model_name=model_name or s.rerank_model,
+                                     cache_dir=str(s.models_dir), local_files_only=True)
             scorer = lambda query, texts: list(model.rerank(query, texts))  # noqa: E731
         self._score = scorer
 

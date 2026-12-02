@@ -13,13 +13,14 @@ class Settings(BaseSettings):
 
     # LLM (Groq)
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "openai/gpt-oss-120b"
 
     # Paths
     data_dir: Path = PROJECT_ROOT / "data"
     reports_dir: Path = PROJECT_ROOT / "data" / "reports"
     reference_dir: Path = PROJECT_ROOT / "data" / "reference"
     qdrant_path: Path = PROJECT_ROOT / "data" / "qdrant"
+    models_dir: Path = PROJECT_ROOT / "data" / "models"
     database_url: str = f"sqlite:///{(PROJECT_ROOT / 'data' / 'investor_rag.db').as_posix()}"
     collection_name: str = "annual_reports"
 
